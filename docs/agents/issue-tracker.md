@@ -11,7 +11,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
 
-Always pass `--repo CICDamen/t3code`. This clone also has an `upstream` remote, and `gh` would otherwise resolve to the parent repo. Authenticate as `CICDamen` with `GH_TOKEN=$(gh auth token --user CICDamen)`, since the default `gh` account has no write access to this fork.
+Always pass `--repo cicdamen-infra/t3code`. This clone also has an `upstream` remote, and `gh` would otherwise resolve to the parent repo. Authenticate as `CICDamen` with `GH_TOKEN=$(gh auth token --user CICDamen)`, since the default `gh` account has no write access to this fork.
 
 ## Pull requests as a triage surface
 

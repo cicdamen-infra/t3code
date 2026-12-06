@@ -1,5 +1,5 @@
 # Fork-only: builds the agent sandbox image (sandbox/Dockerfile) and pushes it to GHCR.
-#   push to `custom`     -> ghcr.io/cicdamen/t3-agent:custom-<sha>
+#   push to `custom`     -> ghcr.io/cicdamen-infra/t3-agent:custom-<sha>
 #   manual dispatch      -> builds the T3 source at `ref` (default: main) -> <ref>-<sha>
 # The Dockerfile always comes from the branch running this workflow, so `main`
 # can stay a pure upstream mirror.
@@ -24,11 +24,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE: ghcr.io/cicdamen/t3-agent
+  IMAGE: ghcr.io/cicdamen-infra/t3-agent
 
 jobs:
   build:
-    if: github.repository == 'CICDamen/t3code'
+    if: github.repository == 'cicdamen-infra/t3code'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -90,7 +90,7 @@ jobs:
           push: true
           tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
           labels: |
-            org.opencontainers.image.source=https://github.com/CICDamen/t3code
+            org.opencontainers.image.source=https://github.com/cicdamen-infra/t3code
             org.opencontainers.image.revision=${{ steps.tag.outputs.sha }}
             org.opencontainers.image.description=T3 Code agent sandbox (t3 server + Claude Code)
           cache-from: type=gha
