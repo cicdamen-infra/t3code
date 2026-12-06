@@ -35,6 +35,8 @@ FROM ${NODE_SLIM_IMAGE}
 ARG PNPM_VERSION=12.14.0
 ARG CLAUDE_CODE_VERSION=2.1.337
 ARG GH_VERSION=2.106.1
+ARG MISE_VERSION=2026.12.2
+ARG MISE_SHA256=62bd46c1de00bdb9f6907cad40317f0c0f27dd2df0e1633974a9fc6a156fc79d
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl git git-lfs openssh-client gnupg \
@@ -49,6 +51,13 @@ RUN curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_$
       | tar -xz -C /tmp \
  && install -m 0755 "/tmp/gh_${GH_VERSION}_linux_amd64/bin/gh" /usr/local/bin/gh \
  && rm -rf /tmp/gh_*
+
+# mise: per-project tool versions (.mise.toml); installs into $HOME on the workspace PVC
+RUN curl -fsSL -o /tmp/mise.tar.gz "https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/mise-v${MISE_VERSION}-linux-x64.tar.gz" \
+ && echo "${MISE_SHA256}  /tmp/mise.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/mise.tar.gz -C /tmp \
+ && install -m 0755 /tmp/mise/bin/mise /usr/local/bin/mise \
+ && rm -rf /tmp/mise /tmp/mise.tar.gz
 
 # uv / uvx for Python projects
 COPY --from=uv /uv /uvx /usr/local/bin/
