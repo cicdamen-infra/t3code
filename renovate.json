@@ -5,12 +5,14 @@
     "config:recommended"
   ],
   "forkProcessing": "enabled",
-  "baseBranches": [
+  "baseBranchPatterns": [
     "custom"
   ],
   "timezone": "Europe/Amsterdam",
   "minimumReleaseAge": "3 days",
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "prHourlyLimit": 0,
   "enabledManagers": [
     "custom.regex",
