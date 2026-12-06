@@ -1,0 +1,68 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Fork-only. Covers ONLY the sandbox image build (sandbox/ + its workflow). The upstream monorepo's own dependencies come from upstream syncs, never from Renovate.",
+  "extends": [
+    "config:recommended"
+  ],
+  "forkProcessing": "enabled",
+  "baseBranches": [
+    "custom"
+  ],
+  "timezone": "Europe/Amsterdam",
+  "minimumReleaseAge": "3 days",
+  "dependencyDashboard": true,
+  "prHourlyLimit": 0,
+  "enabledManagers": [
+    "custom.regex",
+    "github-actions"
+  ],
+  "includePaths": [
+    "sandbox/**",
+    ".github/workflows/sandbox-image.yml"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "ARGs annotated with '# renovate: datasource=... [depName=...]' in sandbox/Dockerfile",
+      "managerFilePatterns": [
+        "/^sandbox/Dockerfile$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+)(?: depName=(?<depName>\\S+))?(?: extractVersion=(?<extractVersion>\\S+))?\\nARG \\w+=(?:(?<image>[^:@\\s]+(?:/[^:@\\s]+)*):)?(?<currentValue>[^@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"
+      ],
+      "depNameTemplate": "{{#if depName}}{{{depName}}}{{else}}{{{image}}}{{/if}}",
+      "extractVersionTemplate": "{{#if extractVersion}}{{{extractVersion}}}{{else}}^v?(?<version>.+)${{/if}}"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Node follows upstream's package.json engines (bumped by upstream syncs); only take digest refreshes (security rebuilds) here",
+      "matchPackageNames": [
+        "node"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "pnpm must match upstream's packageManager field",
+      "matchPackageNames": [
+        "pnpm"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Group the tool bumps into one PR = one image build",
+      "matchPackageNames": [
+        "@anthropic-ai/claude-code",
+        "cli/cli",
+        "jdx/mise",
+        "ghcr.io/astral-sh/uv"
+      ],
+      "groupName": "sandbox tools"
+    }
+  ]
+}

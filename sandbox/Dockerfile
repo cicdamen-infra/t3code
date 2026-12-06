@@ -3,12 +3,16 @@
 # Build from the repo root:  docker build -f sandbox/Dockerfile -t t3-agent .
 # All versions are pinned; bump deliberately.
 
+# renovate: datasource=docker
 ARG NODE_IMAGE=node:26.13.1-trixie@sha256:f8e5d4bb28fa55c74f1345166a082a10b7c68f22304350c1ce0d18358ae94996
+# renovate: datasource=docker
 ARG NODE_SLIM_IMAGE=node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
+# renovate: datasource=docker
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.13
 
 # ---------------------------------------------------------------- build stage
 FROM ${NODE_IMAGE} AS build
+# renovate: datasource=npm depName=pnpm
 ARG PNPM_VERSION=12.14.0
 ENV CI=1 \
     T3CODE_TELEMETRY_CHANNEL=dev \
@@ -32,11 +36,14 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # -------------------------------------------------------------- runtime stage
 FROM ${UV_IMAGE} AS uv
 FROM ${NODE_SLIM_IMAGE}
+# renovate: datasource=npm depName=pnpm
 ARG PNPM_VERSION=12.14.0
+# renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.337
+# renovate: datasource=github-releases depName=cli/cli
 ARG GH_VERSION=2.106.1
+# renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
 ARG MISE_VERSION=2026.12.2
-ARG MISE_SHA256=62bd46c1de00bdb9f6907cad40317f0c0f27dd2df0e1633974a9fc6a156fc79d
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl git git-lfs openssh-client gnupg \
@@ -47,17 +54,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*
 
 # GitHub CLI (pinned release tarball)
-RUN curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_amd64.tar.gz" \
-      | tar -xz -C /tmp \
+RUN cd /tmp \
+ && curl -fsSLO "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_amd64.tar.gz" \
+ && curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_checksums.txt" \
+      | grep " gh_${GH_VERSION}_linux_amd64.tar.gz$" | sha256sum -c - \
+ && tar -xzf "gh_${GH_VERSION}_linux_amd64.tar.gz" -C /tmp \
  && install -m 0755 "/tmp/gh_${GH_VERSION}_linux_amd64/bin/gh" /usr/local/bin/gh \
  && rm -rf /tmp/gh_*
 
 # mise: per-project tool versions (.mise.toml); installs into $HOME on the workspace PVC
-RUN curl -fsSL -o /tmp/mise.tar.gz "https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/mise-v${MISE_VERSION}-linux-x64.tar.gz" \
- && echo "${MISE_SHA256}  /tmp/mise.tar.gz" | sha256sum -c - \
- && tar -xzf /tmp/mise.tar.gz -C /tmp \
+# Checked against the release's own SHASUMS256.txt, so Renovate only has to bump the version.
+RUN cd /tmp \
+ && curl -fsSLO "https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/mise-v${MISE_VERSION}-linux-x64.tar.gz" \
+ && curl -fsSL "https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/SHASUMS256.txt" \
+      | grep " ./mise-v${MISE_VERSION}-linux-x64.tar.gz$" | sed 's| ./| |' | sha256sum -c - \
+ && tar -xzf "mise-v${MISE_VERSION}-linux-x64.tar.gz" -C /tmp \
  && install -m 0755 /tmp/mise/bin/mise /usr/local/bin/mise \
- && rm -rf /tmp/mise /tmp/mise.tar.gz
+ && rm -rf /tmp/mise /tmp/mise-v*.tar.gz
 
 # uv / uvx for Python projects
 COPY --from=uv /uv /uvx /usr/local/bin/
