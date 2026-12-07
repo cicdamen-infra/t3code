@@ -1,5 +1,6 @@
 # Fork-only: builds the agent sandbox image (sandbox/Dockerfile) and pushes it to GHCR.
-#   push to `custom`     -> ghcr.io/cicdamen-infra/t3-agent:custom-<sha>
+#   push to `custom`     -> ghcr.io/cicdamen-infra/t3-agent:custom-<sha>, and moves :custom to it
+#                           (homelab-k3s pins :custom by digest; Renovate opens a PR when :custom moves)
 #   manual dispatch      -> builds the T3 source at `ref` (default: main) -> <ref>-<sha>
 # The Dockerfile always comes from the branch running this workflow, so `main`
 # can stay a pure upstream mirror.
@@ -88,7 +89,9 @@ jobs:
           file: workflow-src/sandbox/Dockerfile
           platforms: linux/amd64
           push: true
-          tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+            ${{ github.event_name == 'push' && github.ref_name == 'custom' && format('{0}:custom', env.IMAGE) || '' }}
           labels: |
             org.opencontainers.image.source=https://github.com/cicdamen-infra/t3code
             org.opencontainers.image.revision=${{ steps.tag.outputs.sha }}

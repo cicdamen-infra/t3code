@@ -13,7 +13,7 @@ upstream never conflicts with these files.
 | File | What it does |
 |---|---|
 | `Dockerfile` | Two stages. **Build:** installs only the server, web client and build scripts from the monorepo and builds `apps/server/dist` (server + web UI). **Runtime:** slim Node image with the built server as the `t3` command, plus the tools an agent needs. |
-| `../.github/workflows/sandbox-image.yml` | Builds and pushes `ghcr.io/cicdamen-infra/t3-agent`. Push to `custom` → tag `custom-<sha12>`; manual dispatch builds any ref → `<ref>-<sha12>`. |
+| `../.github/workflows/sandbox-image.yml` | Builds and pushes `ghcr.io/cicdamen-infra/t3-agent`. Push to `custom` → tag `custom-<sha12>`, and the moving tag `custom` points to it; manual dispatch builds any ref → `<ref>-<sha12>`. |
 | `../renovate.json` | Opens PRs for the version pins in this folder and the workflow — nothing else in the monorepo. |
 
 Tools in the runtime image, and why:
@@ -34,8 +34,9 @@ the checksum file of their release. Renovate bumps the `# renovate:`-annotated `
 
 ## After a build
 
-In `homelab-k3s`: `scripts/bump-image.sh` (pins the newest build by digest) → commit → push. Argo syncs and its
-`roll-sandboxes` hook recreates the sandbox pods (this ends running agent sessions).
+Renovate in `homelab-k3s` sees the `custom` tag move and opens a PR with the new digest. Merge it when no agent
+session is running: Argo syncs and its `roll-sandboxes` hook recreates the sandbox pods, which ends running sessions.
+Manual fallback: `scripts/bump-image.sh` (pins the newest build by digest) → commit → push.
 
 ## Fork changes to the T3 source
 
