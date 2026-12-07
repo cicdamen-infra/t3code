@@ -16,6 +16,7 @@ import { v2Now, v2Project, v2Projection, v2ThreadShell } from "./orchestrationV2
 import {
   countRunningSessions,
   deriveSessionGroups,
+  sessionLoadsDetail,
   worktreeSizeBatches,
   type SessionListEnvironment,
   type SessionThreadDetail,
@@ -425,6 +426,12 @@ describe("deriveSessionGroups usage", () => {
       usedPercentage: 25,
       latestRunTokens: { inputTokens: 1_500, outputTokens: 500 },
     });
+  });
+
+  it("loads context for every row that holds a session, leaving failed threads out", () => {
+    expect(
+      (["working", "approval", "input", "idle", "error"] as const).filter(sessionLoadsDetail),
+    ).toEqual(["working", "approval", "input", "idle"]);
   });
 
   it("leaves usage unknown until thread detail arrives", () => {

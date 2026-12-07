@@ -39,7 +39,7 @@ export interface SessionListEnvironment {
   readonly reachable: boolean;
   readonly projects: ReadonlyArray<Pick<OrchestrationProjectShell, "id" | "title">>;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
-  /** Detail for working threads, keyed by thread id; absent while it loads. */
+  /** Detail for rows that load it, keyed by thread id; absent while it loads. */
   readonly details: ReadonlyMap<ThreadId, SessionThreadDetail>;
   /** Whether this client may stop sessions there; the server still checks. */
   readonly canStop: boolean;
@@ -101,10 +101,10 @@ export function sessionStatusOf(thread: EnvironmentThreadShell): SessionStatus |
 }
 
 /**
- * Only working rows load thread detail: it carries the full history, and waiting or failed
- * threads would otherwise each hold a stream for as long as the view is open.
+ * Rows that hold a provider session load thread detail for their context fill. Failed threads
+ * stay listed until someone acts on them, and their context is no longer in use.
  */
-export const sessionLoadsDetail = (status: SessionStatus) => status === "working";
+export const sessionLoadsDetail = (status: SessionStatus) => status !== "error";
 
 /**
  * The badge count: working sessions only, so a failed thread can't hold the badge forever.

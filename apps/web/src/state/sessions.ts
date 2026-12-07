@@ -51,7 +51,7 @@ const runningSessionCountAtom = Atom.make((get) => {
 }).pipe(Atom.withLabel("web-running-session-count"));
 
 // Detail atoms are shared: on desktop the running-thread keep-alive already holds working rows'
-// streams, so this view adds a subscription only on web, and only while it is mounted.
+// streams. Idle and waiting rows add one subscription each, only while this view is mounted.
 const sessionGroupsAtom = Atom.make((get) => {
   const threads = get(listedThreadsAtom);
   const projects = get(environmentProjects.projectsAtom);
