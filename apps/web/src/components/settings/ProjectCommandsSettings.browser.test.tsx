@@ -143,11 +143,18 @@ describe("ProjectCommandsSettings", () => {
             path: "/repo/app/.claude/skills/deploy/SKILL.md",
             enabled: true,
           },
+          {
+            name: "review",
+            path: "/opt/provider/skills/review/SKILL.md",
+            scope: "system",
+            enabled: true,
+          },
         ],
       }),
     ]);
 
     const builtin = page.getByRole("group", { name: "Built-in" });
+    await expect.element(builtin.getByText("/skill:review")).toBeVisible();
     const custom = page.getByRole("group", { name: "Custom" });
     await expect.element(builtin.getByText("/compact")).toBeVisible();
     await expect.element(builtin.getByText("/ship")).not.toBeInTheDocument();

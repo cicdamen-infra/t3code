@@ -79,7 +79,7 @@ function commandRows(provider: ServerProvider, cwd: string): CommandGroups {
         label: `/skill:${skill.name}`,
         description: skill.shortDescription ?? skill.description,
         hint: undefined,
-        builtin: false,
+        builtin: skill.scope === "system",
       })),
     ],
   };
