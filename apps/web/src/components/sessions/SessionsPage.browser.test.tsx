@@ -118,7 +118,8 @@ describe("SessionsPage", () => {
     const buildServer = screen.getByRole("region", { name: "Build server" });
     await expect.element(buildServer.getByText("Main checkout")).toBeVisible();
     await expect.element(buildServer.getByText("Error")).toBeVisible();
-    await expect.element(buildServer.getByLabelText("Loading usage")).toBeVisible();
+    // A failed thread doesn't load its detail, so its usage stays blank instead of loading.
+    await expect.element(buildServer.getByLabelText("Loading usage")).not.toBeInTheDocument();
 
     await userEvent.click(mac.getByRole("button", { name: /Fix the build/ }));
     expect(screen.router?.state.location.pathname).toBe("/environment-local/thread-worktree");

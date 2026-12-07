@@ -39,7 +39,7 @@ export interface SessionListEnvironment {
   readonly reachable: boolean;
   readonly projects: ReadonlyArray<Pick<OrchestrationProjectShell, "id" | "title">>;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
-  /** Thread detail for listed threads, keyed by thread id; absent while it loads. */
+  /** Detail for working threads, keyed by thread id; absent while it loads. */
   readonly details: ReadonlyMap<ThreadId, SessionThreadDetail>;
   /** Whether this client may stop sessions there; the server still checks. */
   readonly canStop: boolean;
@@ -63,7 +63,7 @@ export interface SessionRow {
   readonly model: string;
   readonly status: SessionStatus;
   readonly lastActivityAt: string;
-  /** Null until the thread's detail has loaded. */
+  /** Null until the thread's detail has loaded, and always for rows that don't load it. */
   readonly usage: SessionUsage | null;
   /** False while the client can't reach the environment; the row is then last-known. */
   readonly reachable: boolean;
@@ -99,7 +99,16 @@ export function sessionStatusOf(thread: EnvironmentThreadShell): SessionStatus |
   return null;
 }
 
-/** The badge count: an unreachable environment's rows are last-known, so they don't count. */
+/**
+ * Only working rows load thread detail: it carries the full history, and waiting or failed
+ * threads would otherwise each hold a stream for as long as the view is open.
+ */
+export const sessionLoadsDetail = (status: SessionStatus) => status === "working";
+
+/**
+ * The badge count: working sessions only, so a failed thread can't hold the badge forever.
+ * An unreachable environment's rows are last-known, so they don't count.
+ */
 export function countRunningSessions(
   environments: ReadonlyArray<Pick<SessionListEnvironment, "reachable" | "threads">>,
 ): number {
@@ -107,7 +116,7 @@ export function countRunningSessions(
   for (const environment of environments) {
     if (!environment.reachable) continue;
     for (const thread of environment.threads) {
-      if (sessionStatusOf(thread) !== null) count += 1;
+      if (sessionStatusOf(thread) === "working") count += 1;
     }
   }
   return count;
@@ -147,7 +156,12 @@ function latestRunTokensOf(
 }
 
 // Stopping detaches every session; one already stopped or crashed has nothing left to detach.
-function hasLiveProviderSession(detail: SessionThreadDetail | undefined): boolean {
+// A thread waiting on approval or input holds its session open for the answer.
+function hasLiveProviderSession(
+  status: SessionStatus,
+  detail: SessionThreadDetail | undefined,
+): boolean {
+  if (status === "approval" || status === "input") return true;
   return (
     detail?.providerSessions.some(
       (session) => session.status !== "stopped" && session.status !== "error",
@@ -200,7 +214,8 @@ export function deriveSessionGroups(
         lastActivityAt: thread.updatedAt,
         usage: usageOf(thread, detail),
         reachable: environment.reachable,
-        canStop: environment.reachable && environment.canStop && hasLiveProviderSession(detail),
+        canStop:
+          environment.reachable && environment.canStop && hasLiveProviderSession(status, detail),
       };
       rows.push(reuseUnchanged(previousRows.get(rowKey(row)), row));
     }

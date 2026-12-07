@@ -264,6 +264,23 @@ describe("deriveSessionGroups", () => {
     });
   });
 
+  it("offers stop on a thread waiting on the user without loading its detail", () => {
+    const [group] = deriveSessionGroups([
+      environment([
+        shell("approval", {
+          status: "running",
+          pendingRuntimeRequest: {
+            id: RuntimeRequestId.make("approval-request"),
+            kind: "command",
+            createdAt: v2Now,
+          },
+        }),
+      ]),
+    ]);
+
+    expect(group?.rows[0]?.canStop).toBe(true);
+  });
+
   // Stopping detaches the session: the server interrupts the turn and releases its pending
   // requests, so the shell settles. A failed run stays failed; the shell has no session field.
   it("drops a thread once its stopped session settles the shell, except one in error", () => {
@@ -405,10 +422,22 @@ describe("deriveSessionGroups usage", () => {
 });
 
 describe("countRunningSessions", () => {
-  it("counts listed threads in reachable environments only", () => {
+  it("counts working threads in reachable environments only", () => {
     expect(
       countRunningSessions([
-        environment([shell("working", { status: "running" }), shell("idle", { status: "idle" })]),
+        environment([
+          shell("working", { status: "running" }),
+          shell("idle", { status: "idle" }),
+          shell("failed", { status: "failed" }),
+          shell("approval", {
+            status: "running",
+            pendingRuntimeRequest: {
+              id: RuntimeRequestId.make("approval-request"),
+              kind: "command",
+              createdAt: v2Now,
+            },
+          }),
+        ]),
         environment([shell("stale", { status: "running" }, remote)], {
           environmentId: remote,
           reachable: false,

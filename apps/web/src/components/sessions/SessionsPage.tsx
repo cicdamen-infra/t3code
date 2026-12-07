@@ -1,5 +1,9 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { SessionRow, SessionStatus } from "@t3tools/client-runtime/state/session-list";
+import {
+  sessionLoadsDetail,
+  type SessionRow,
+  type SessionStatus,
+} from "@t3tools/client-runtime/state/session-list";
 import { useNavigate } from "@tanstack/react-router";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT } from "gt-react";
@@ -54,8 +58,12 @@ function worktreeName(path: string) {
   return path.split(/[\\/]/).findLast((segment) => segment.length > 0) ?? path;
 }
 
-function SessionUsage({ usage }: { readonly usage: SessionRow["usage"] }) {
+function SessionUsage({ row }: { readonly row: SessionRow }) {
   const gt = useGT();
+  const usage = row.usage;
+  if (usage === null && !sessionLoadsDetail(row.status)) {
+    return <span className="text-muted-foreground">–</span>;
+  }
   if (usage === null) {
     return (
       <span className="text-muted-foreground" aria-label={gt`Loading usage`}>
@@ -178,7 +186,7 @@ const SessionListRow = memo(function SessionListRow({
           <LastActivity at={row.lastActivityAt} />
         </span>
         <span className="w-28 text-right text-xs">
-          <SessionUsage usage={row.usage} />
+          <SessionUsage row={row} />
         </span>
         <SessionDiskSize row={row} />
       </button>

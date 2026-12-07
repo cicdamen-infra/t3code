@@ -2,6 +2,7 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   countRunningSessions,
   deriveSessionGroups,
+  sessionLoadsDetail,
   sessionStatusOf,
   worktreeSizeBatches,
   type SessionGroup,
@@ -50,8 +51,7 @@ const runningSessionCountAtom = Atom.make((get) => {
 }).pipe(Atom.withLabel("web-running-session-count"));
 
 // Detail atoms are shared: on desktop the running-thread keep-alive already holds working rows'
-// streams, so only approval, input and error rows (every row on web) add a subscription, and
-// only while this view is mounted.
+// streams, so this view adds a subscription only on web, and only while it is mounted.
 const sessionGroupsAtom = Atom.make((get) => {
   const threads = get(listedThreadsAtom);
   const projects = get(environmentProjects.projectsAtom);
@@ -60,6 +60,8 @@ const sessionGroupsAtom = Atom.make((get) => {
       const environmentThreads = threads.filter((thread) => thread.environmentId === environmentId);
       const details = new Map<ThreadId, SessionThreadDetail>();
       for (const thread of environmentThreads) {
+        const status = sessionStatusOf(thread);
+        if (status === null || !sessionLoadsDetail(status)) continue;
         const state = get(environmentThreadStateAtom(environmentId, thread.id));
         if (!AsyncResult.isSuccess(state)) continue;
         const detail = Option.getOrUndefined(state.value.data);
