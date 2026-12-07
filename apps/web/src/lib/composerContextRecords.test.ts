@@ -12,12 +12,14 @@ import {
   buildMessageContext,
   previewAnnotationContextRecord,
   previewAnnotationFromRecord,
+  previewAnnotationTargetText,
   resolveUserMessageContext,
   selectedMessageContextFragment,
   reviewCommentContextRecord,
   terminalContextRecord,
   uploadedAttachmentContextRecord,
 } from "./composerContextRecords";
+import { m } from "~/i18n/messages";
 
 const decodeMessageContext = Schema.decodeUnknownSync(OrchestrationMessageContext);
 
@@ -231,6 +233,28 @@ describe("composerContextRecords", () => {
     expect(record.styleChanges[0]).toBe(`font-size: ${longStyleValue.slice(0, 2_036)}…`);
   });
 
+  it("keeps an annotation with more selected elements and style changes than a record holds", () => {
+    // Each Region drag adds up to 20 elements to the selection, so three drags pass 50.
+    const elements = Array.from({ length: 60 }, (_, index) => ({
+      ...annotation.elements[0]!,
+      id: `el_${index}`,
+    }));
+    const styleChanges = elements.flatMap((target) =>
+      ["font-size", "color", "padding", "margin"].map((property) => ({
+        targetId: target.id,
+        selector: "#pay",
+        property,
+        previousValue: "",
+        value: "1px",
+      })),
+    );
+    const record = previewAnnotationContextRecord({ ...annotation, elements, styleChanges });
+
+    expect(decodeMessageContext({ version: 1, records: [record] }).records).toEqual([record]);
+    expect(record.elementIds).toHaveLength(50);
+    expect(record.elementIds?.[49]).toBe("el_49");
+  });
+
   it("clamps oversized review and terminal selections so the records still encode", () => {
     const build = (diffLength: number) =>
       reviewCommentContextRecord({
@@ -267,6 +291,14 @@ describe("composerContextRecords", () => {
     expect(decodeMessageContext({ version: 1, records: [terminal] }).records).toMatchObject([
       { kind: "terminal", text: terminal.text },
     ]);
+  });
+
+  it("keeps marked regions and drawings that older messages list only in their summary", () => {
+    const targetText = (targetSummary: string) => previewAnnotationTargetText({ targetSummary }, m);
+    expect(targetText("1 selected element, 2 marked regions, 3 drawings.")).toBe(
+      "1 selected element, 2 marked regions, 3 drawings",
+    );
+    expect(targetText("1 marked region, 1 drawing.")).toBe("1 marked region, 1 drawing");
   });
 
   it("resolves structured context directly and upgrades legacy text otherwise", () => {
