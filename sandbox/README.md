@@ -34,5 +34,5 @@ the checksum file of their release. Renovate bumps the `# renovate:`-annotated `
 
 ## After a build
 
-In `homelab-k3s`: `scripts/bump-image.sh` (pins the newest build by digest) → commit → wait for Argo →
-`scripts/restart-sandbox.sh <project>`.
+In `homelab-k3s`: `scripts/bump-image.sh` (pins the newest build by digest) → commit → push. Argo syncs and its
+`roll-sandboxes` hook recreates the sandbox pods (this ends running agent sessions).
