@@ -43,7 +43,7 @@ ARG CLAUDE_CODE_VERSION=2.1.337
 # renovate: datasource=github-releases depName=cli/cli
 ARG GH_VERSION=2.106.1
 # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.+)$
-ARG MISE_VERSION=2026.12.2
+ARG MISE_VERSION=2026.12.3
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl git git-lfs openssh-client gnupg \
