@@ -43,13 +43,13 @@ export const isLoopbackHost = (host: string | undefined): boolean => {
 };
 
 /**
- * Container and VM networks (Docker, libvirt, VMware, VirtualBox, Hyper-V, and
- * macOS's `bridge100`+) have private addresses only this machine reaches. A
- * host bridge such as `br0` or Proxmox's `vmbr0` carries the LAN address, so
- * it stays listed.
+ * Container, VM and Kubernetes networks (Docker, libvirt, Hyper-V, macOS's
+ * `bridge100`+, kube-proxy's `kube-ipvs0`, Calico's `tunl0`, ...) have private
+ * addresses only this machine reaches. A host bridge such as `br0` or
+ * Proxmox's `vmbr0` carries the LAN address, so it stays listed.
  */
 const VIRTUAL_INTERFACE =
-  /^(docker|br-|veth|virbr|vmnet|vboxnet|vEthernet|podman|cni|flannel|cali|lxcbr|lxdbr|bridge[1-9]\d\d)/;
+  /^(docker|br-|veth|virbr|vmnet|vboxnet|vEthernet|podman|cni|flannel|cali|tunl|kube-ipvs|lxcbr|lxdbr|bridge[1-9]\d\d)/;
 
 // VirtualBox and VMware host-only adapters on Windows. Their names are mutable; Linux bridges can inherit these MACs.
 export const WINDOWS_HOST_ADAPTER_MAC = /^(0a:00:27|00:50:56:c0:00):/i;
@@ -298,7 +298,10 @@ const issueHeadlessServeAccessInfo = Effect.fn("issueHeadlessServeAccessInfo")(f
 export const headlessServeOutput = Effect.fn("headlessServeOutput")(function* (options: {
   readonly serviceManaged: boolean;
 }) {
-  if (!options.serviceManaged) {
+  // Fork (cicdamen-infra): T3_HEADLESS_PAIRING=off treats a container's `t3 serve` like the background
+  // service. Its stdout is a pod log, so no startup token is issued or printed; pair with `t3 pair`.
+  const environment = yield* HostProcess.Environment;
+  if (!options.serviceManaged && environment.T3_HEADLESS_PAIRING !== "off") {
     return formatHeadlessServeOutput(yield* issueHeadlessServeAccessInfo());
   }
   return [

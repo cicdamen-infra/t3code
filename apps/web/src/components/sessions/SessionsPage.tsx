@@ -11,6 +11,7 @@ import { ActivityIcon, RefreshCwIcon, SquareIcon } from "lucide-react";
 import { memo } from "react";
 
 import { isElectron } from "~/env";
+import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { useRelativeTimeState } from "../../hooks/useRelativeTimeState";
 import { formatBytes } from "../../lib/formatBytes";
 import { formatContextWindowTokens } from "../../lib/contextWindow";
@@ -60,6 +61,7 @@ function worktreeName(path: string) {
 
 function SessionUsage({ row }: { readonly row: SessionRow }) {
   const gt = useGT();
+  const formattingLocale = useFormattingLocale();
   const usage = row.usage;
   if (usage === null && !sessionLoadsDetail(row.status)) {
     return <span className="text-muted-foreground">–</span>;
@@ -79,7 +81,7 @@ function SessionUsage({ row }: { readonly row: SessionRow }) {
         {context === null
           ? null
           : context.usedPercentage === null
-            ? formatContextWindowTokens(context.usedTokens)
+            ? formatContextWindowTokens(context.usedTokens, formattingLocale)
             : gt({ context: "share of the context window in use" })`${{
                 percent: Math.round(context.usedPercentage),
               }}% context`}
@@ -87,8 +89,8 @@ function SessionUsage({ row }: { readonly row: SessionRow }) {
       {tokens === null ? null : (
         <span className="text-xs text-muted-foreground">
           {gt({ context: "input and output tokens of the latest turn" })`${{
-            input: formatContextWindowTokens(tokens.inputTokens),
-          }} in · ${{ output: formatContextWindowTokens(tokens.outputTokens) }} out`}
+            input: formatContextWindowTokens(tokens.inputTokens, formattingLocale),
+          }} in · ${{ output: formatContextWindowTokens(tokens.outputTokens, formattingLocale) }} out`}
         </span>
       )}
     </span>

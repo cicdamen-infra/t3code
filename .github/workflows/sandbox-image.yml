@@ -1,0 +1,100 @@
+# Fork-only: builds the agent sandbox image (sandbox/Dockerfile) and pushes it to GHCR.
+#   push to `custom`     -> ghcr.io/cicdamen-infra/t3-agent:custom-<sha>
+#   manual dispatch      -> builds the T3 source at `ref` (default: main) -> <ref>-<sha>
+# The Dockerfile always comes from the branch running this workflow, so `main`
+# can stay a pure upstream mirror.
+name: Sandbox image
+
+on:
+  push:
+    branches: [custom]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch/tag/SHA of T3 source to build"
+        required: true
+        default: main
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: sandbox-image-${{ github.event.inputs.ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/cicdamen-infra/t3-agent
+
+jobs:
+  build:
+    if: github.repository == 'cicdamen-infra/t3code'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout workflow branch (Dockerfile)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: workflow-src
+          sparse-checkout: |
+            /sandbox/
+          sparse-checkout-cone-mode: false
+
+      - name: Checkout T3 source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.inputs.ref || github.sha }}
+          path: src
+          fetch-depth: 0 # build version is derived from git tags
+          # .repos/ holds a gitlink without a .gitmodules URL. With persist-credentials: false,
+          # checkout's immediate auth cleanup runs `git submodule foreach` and fails on it, so we
+          # keep the default and strip the token ourselves in the next step.
+          # (Its post-job cleanup hits the same gitlink but only warns.)
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Strip checkout credentials (keep the token out of the build context)
+        run: |
+          for d in workflow-src src; do
+            git -C "$d" config --local --unset-all 'http.https://github.com/.extraheader' || true
+            git -C "$d" config --local --name-only --get-regexp '^includeif\.' | xargs -r -n1 git -C "$d" config --local --unset-all || true
+          done
+          ! grep -rqiE 'authorization|extraheader' src/.git/config workflow-src/.git/config
+
+      - name: Compute tag
+        id: tag
+        working-directory: src
+        run: |
+          ref="${{ github.event.inputs.ref || github.ref_name }}"
+          safe_ref="$(printf '%s' "$ref" | tr -c 'A-Za-z0-9_.-' '-' | cut -c1-60)"
+          sha="$(git rev-parse --short=12 HEAD)"
+          echo "tag=${safe_ref}-${sha}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: src
+          file: workflow-src/sandbox/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/cicdamen-infra/t3code
+            org.opencontainers.image.revision=${{ steps.tag.outputs.sha }}
+            org.opencontainers.image.description=T3 Code agent sandbox (t3 server + Claude Code)
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Summary
+        run: echo "Pushed \`${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}\`" >> "$GITHUB_STEP_SUMMARY"
