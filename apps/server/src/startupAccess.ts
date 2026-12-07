@@ -298,7 +298,10 @@ const issueHeadlessServeAccessInfo = Effect.fn("issueHeadlessServeAccessInfo")(f
 export const headlessServeOutput = Effect.fn("headlessServeOutput")(function* (options: {
   readonly serviceManaged: boolean;
 }) {
-  if (!options.serviceManaged) {
+  // Fork (cicdamen-infra): T3_HEADLESS_PAIRING=off treats a container's `t3 serve` like the background
+  // service. Its stdout is a pod log, so no startup token is issued or printed; pair with `t3 pair`.
+  const environment = yield* HostProcess.Environment;
+  if (!options.serviceManaged && environment.T3_HEADLESS_PAIRING !== "off") {
     return formatHeadlessServeOutput(yield* issueHeadlessServeAccessInfo());
   }
   return [

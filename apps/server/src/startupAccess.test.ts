@@ -12,6 +12,8 @@ import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as NetAddress from "effect/net/NetAddress";
 
+import * as HostProcess from "@t3tools/shared/HostProcess";
+
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import * as ServerConfig from "./config.ts";
 import {
@@ -136,10 +138,11 @@ describe("closeNonPrivateNetworkConnections", () => {
 });
 
 describe("headlessServeOutput", () => {
-  const output = (serviceManaged: boolean) =>
+  const output = (serviceManaged: boolean, environment: NodeJS.ProcessEnv = {}) =>
     Effect.gen(function* () {
       let issued = 0;
       const text = yield* headlessServeOutput({ serviceManaged }).pipe(
+        Effect.provideService(HostProcess.Environment, environment),
         Effect.provide(
           Layer.mergeAll(
             Layer.mock(EnvironmentAuth.EnvironmentAuth)({
@@ -171,6 +174,15 @@ describe("headlessServeOutput", () => {
       expect(issued).toBe(1);
       expect(text).toContain("Token: FIXTURECODE1");
       expect(text).toContain("#token=FIXTURECODE1");
+    }),
+  );
+
+  it.effect("issues no startup token when T3_HEADLESS_PAIRING=off (fork)", () =>
+    Effect.gen(function* () {
+      const { text, issued } = yield* output(false, { T3_HEADLESS_PAIRING: "off" });
+      expect(issued).toBe(0);
+      expect(text).not.toContain("oken");
+      expect(text).toContain("Run `t3 pair` on this machine to connect a device.");
     }),
   );
 
