@@ -19,7 +19,7 @@ import { arrayElementsEqual } from "./entities.ts";
 import type { EnvironmentThreadShell } from "./models.ts";
 import { reuseUnchanged } from "./serverConfigProjection.ts";
 
-export type SessionStatus = "approval" | "input" | "working" | "error";
+export type SessionStatus = "approval" | "input" | "working" | "error" | "idle";
 
 export type SessionThreadDetail = Pick<
   OrchestrationV2ThreadProjection,
@@ -90,12 +90,13 @@ export function sessionStatusOf(thread: EnvironmentThreadShell): SessionStatus |
     return "input";
   }
   const runtimeStatus = thread.runtime?.status;
-  if (runtimeStatus === undefined) return null;
-  if (WORKING_RUNTIME_STATUSES.has(runtimeStatus)) return "working";
+  if (runtimeStatus !== undefined && WORKING_RUNTIME_STATUSES.has(runtimeStatus)) return "working";
   if (runtimeStatus === "idle" && backgroundWorkHoldsCompletion(thread.pendingBackgroundTasks)) {
     return "working";
   }
   if (runtimeStatus === "failed") return "error";
+  // A session between turns still holds its provider runtime until it is stopped.
+  if (thread.providerSessionLive === true) return "idle";
   return null;
 }
 
@@ -158,10 +159,13 @@ function latestRunTokensOf(
 // Stopping detaches every session; one already stopped or crashed has nothing left to detach.
 // A thread waiting on approval or input holds its session open for the answer.
 function hasLiveProviderSession(
+  thread: EnvironmentThreadShell,
   status: SessionStatus,
   detail: SessionThreadDetail | undefined,
 ): boolean {
-  if (status === "approval" || status === "input") return true;
+  if (status === "approval" || status === "input" || thread.providerSessionLive === true) {
+    return true;
+  }
   return (
     detail?.providerSessions.some(
       (session) => session.status !== "stopped" && session.status !== "error",
@@ -215,7 +219,9 @@ export function deriveSessionGroups(
         usage: usageOf(thread, detail),
         reachable: environment.reachable,
         canStop:
-          environment.reachable && environment.canStop && hasLiveProviderSession(status, detail),
+          environment.reachable &&
+          environment.canStop &&
+          hasLiveProviderSession(thread, status, detail),
       };
       rows.push(reuseUnchanged(previousRows.get(rowKey(row)), row));
     }

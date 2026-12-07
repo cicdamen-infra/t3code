@@ -264,6 +264,19 @@ describe("deriveSessionGroups", () => {
     });
   });
 
+  it("lists a finished thread as idle while its provider session stays attached", () => {
+    const [group] = deriveSessionGroups([
+      environment([
+        { ...shell("attached", { status: "completed" }), providerSessionLive: true },
+        { ...shell("released", { status: "completed" }), providerSessionLive: false },
+      ]),
+    ]);
+
+    expect(group?.rows.map((row) => [row.title, row.status, row.canStop])).toEqual([
+      ["attached", "idle", true],
+    ]);
+  });
+
   it("offers stop on a thread waiting on the user without loading its detail", () => {
     const [group] = deriveSessionGroups([
       environment([
@@ -429,6 +442,7 @@ describe("countRunningSessions", () => {
           shell("working", { status: "running" }),
           shell("idle", { status: "idle" }),
           shell("failed", { status: "failed" }),
+          { ...shell("idle-session", { status: "completed" }), providerSessionLive: true },
           shell("approval", {
             status: "running",
             pendingRuntimeRequest: {

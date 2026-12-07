@@ -37,6 +37,7 @@ const STATUS_VARIANT = {
   input: "info",
   working: "secondary",
   error: "error",
+  idle: "outline",
 } as const satisfies Record<SessionStatus, string>;
 
 function SessionStatusBadge({ status }: { readonly status: SessionStatus }) {
@@ -46,6 +47,7 @@ function SessionStatusBadge({ status }: { readonly status: SessionStatus }) {
     input: gt({ context: "session status" })`Waiting on input`,
     working: gt({ context: "session status" })`Working`,
     error: gt({ context: "session status" })`Error`,
+    idle: gt({ context: "session status" })`Idle`,
   }[status];
   return <Badge variant={STATUS_VARIANT[status]}>{label}</Badge>;
 }
@@ -244,7 +246,7 @@ export function SessionsPage() {
                   <T>No running sessions</T>
                 </EmptyTitle>
                 <EmptyDescription>
-                  <T>Threads that are working, waiting on you or in error show up here.</T>
+                  <T>Sessions that are working, idle, waiting on you or in error show up here.</T>
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
