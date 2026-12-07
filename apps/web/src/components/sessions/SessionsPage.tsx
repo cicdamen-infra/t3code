@@ -29,8 +29,19 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { SidebarInset } from "../ui/sidebar";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
+
+// Shared by the header and every row so the columns line up.
+const COLUMN = {
+  provider: "hidden w-40 min-w-0 sm:flex",
+  status: "w-36 shrink-0",
+  lastActive: "hidden w-20 shrink-0 text-right md:block",
+  usage: "w-28 shrink-0 text-right",
+  disk: "hidden w-16 shrink-0 text-right md:block",
+  stop: "size-7 shrink-0 sm:size-6",
+} as const;
 
 const STATUS_VARIANT = {
   approval: "warning",
@@ -113,7 +124,7 @@ function SessionDiskSize({ row }: { readonly row: SessionRow }) {
   return (
     <span
       aria-label={gt`Disk size`}
-      className="hidden w-16 text-right text-xs tabular-nums text-muted-foreground md:block"
+      className={`${COLUMN.disk} text-xs tabular-nums text-muted-foreground`}
     >
       {row.worktreePath === null ? "–" : <MeasuredDiskSize row={row} />}
     </span>
@@ -125,21 +136,64 @@ function StopSessionButton({ row }: { readonly row: SessionRow }) {
   const stopSession = useOrchestrationCommand(threadEnvironment.stopSession);
   const label = gt`Stop session`;
   return (
-    <Button
-      variant="ghost"
-      size="icon-xs"
-      aria-label={label}
-      title={label}
-      onClick={() => {
-        void stopSession({ environmentId: row.environmentId, input: { threadId: row.threadId } });
-      }}
-    >
-      <SquareIcon />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="shrink-0"
+            aria-label={label}
+            onClick={() => {
+              void stopSession({
+                environmentId: row.environmentId,
+                input: { threadId: row.threadId },
+              });
+            }}
+          />
+        }
+      >
+        <SquareIcon />
+      </TooltipTrigger>
+      <TooltipPopup>{label}</TooltipPopup>
+    </Tooltip>
   );
 }
 
 // Rows keep their identity while unchanged, so one thread's update doesn't re-render the rest.
+function SessionColumnHeaders() {
+  return (
+    <div
+      aria-hidden
+      className="sticky top-0 z-10 flex items-center gap-2 border-b bg-background pr-2 text-xs text-muted-foreground"
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-4 px-4 py-2">
+        <span className="flex-1">
+          <T context="sessions table column">Session</T>
+        </span>
+        <span className={COLUMN.provider}>
+          <T context="sessions table column">Provider</T>
+        </span>
+        <span className={COLUMN.status}>
+          <T context="sessions table column">Status</T>
+        </span>
+        <span className={COLUMN.lastActive}>
+          <T context="sessions table column">Last active</T>
+        </span>
+        <span className={COLUMN.usage}>
+          <T context="sessions table column: context fill and the latest run's tokens">
+            Context · last run
+          </T>
+        </span>
+        <span className={COLUMN.disk}>
+          <T context="sessions table column: worktree size on disk">Disk</T>
+        </span>
+      </div>
+      <span className={COLUMN.stop} />
+    </div>
+  );
+}
+
 const SessionListRow = memo(function SessionListRow({
   row,
   providerLabel,
@@ -181,24 +235,22 @@ const SessionListRow = memo(function SessionListRow({
             )}
           </span>
         </span>
-        <span className="hidden min-w-0 flex-col text-xs text-muted-foreground sm:flex">
+        <span className={`${COLUMN.provider} flex-col text-xs text-muted-foreground`}>
           <span className="truncate">{providerLabel}</span>
           <span className="truncate">{row.model}</span>
         </span>
-        <SessionStatusBadge status={row.status} />
-        <span className="hidden w-16 text-right text-xs text-muted-foreground md:block">
+        <span className={COLUMN.status}>
+          <SessionStatusBadge status={row.status} />
+        </span>
+        <span className={`${COLUMN.lastActive} text-xs text-muted-foreground`}>
           <LastActivity at={row.lastActivityAt} />
         </span>
-        <span className="w-28 text-right text-xs">
+        <span className={`${COLUMN.usage} text-xs`}>
           <SessionUsage row={row} />
         </span>
         <SessionDiskSize row={row} />
       </button>
-      {row.canStop ? (
-        <StopSessionButton row={row} />
-      ) : (
-        <span aria-hidden className="size-7 sm:size-6" />
-      )}
+      {row.canStop ? <StopSessionButton row={row} /> : <span aria-hidden className={COLUMN.stop} />}
     </li>
   );
 });
@@ -253,6 +305,7 @@ export function SessionsPage() {
           </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto">
+            <SessionColumnHeaders />
             {groups.map((group) => (
               <section key={group.environmentId} aria-label={group.label}>
                 <h2 className="flex items-center gap-2 border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground">

@@ -107,6 +107,7 @@ describe("SessionsPage", () => {
     diskSizes.result = AsyncResult.success(3 * 1024 * 1024);
     await using screen = await render(<SessionsPage />, { router: "/sessions" });
 
+    await expect.element(screen.getByText("Context · last run")).toBeVisible();
     const mac = screen.getByRole("region", { name: "This Mac" });
     await expect.element(mac.getByText("Fix the build")).toBeVisible();
     await expect.element(mac.getByText("fix-build")).toBeVisible();
@@ -163,6 +164,8 @@ describe("SessionsPage", () => {
       .not.toBeInTheDocument();
 
     const mac = screen.getByRole("region", { name: "This Mac" });
+    await userEvent.hover(mac.getByRole("button", { name: "Stop session" }));
+    await expect.element(screen.getByText("Stop session")).toBeVisible();
     await userEvent.click(mac.getByRole("button", { name: "Stop session" }));
     expect(stopSession).toHaveBeenCalledWith({
       environmentId: local,
