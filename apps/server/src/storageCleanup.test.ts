@@ -4914,4 +4914,20 @@ describe("thread worktree sizes", () => {
       }),
     ),
   );
+
+  it.live("answers a repeated request from the last walk instead of walking again", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        const fixture = yield* cleanupFixture();
+        fixture.setThreads([
+          shell({ id: ThreadId.make("thread-worktree"), worktreePath: fixture.worktree }),
+        ]);
+        const request = [ThreadId.make("thread-worktree")];
+        const first = yield* fixture.service.measureThreadWorktreeSizes(request);
+        yield* fixture.fs.writeFile(`${fixture.worktree}/grown.bin`, new Uint8Array(1 << 20));
+        const second = yield* fixture.service.measureThreadWorktreeSizes(request);
+        expect(second).toEqual(first);
+      }),
+    ),
+  );
 });

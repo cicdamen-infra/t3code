@@ -27,6 +27,7 @@ import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { resolveWorktreeCleanup } from "@t3tools/shared/projectSettings";
 import { resolveWorktreeT3Home } from "@t3tools/shared/devHome";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
+import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Layer from "effect/Layer";
@@ -532,6 +533,15 @@ const make = Effect.gen(function* () {
       }),
     );
 
+  // Clients ask again whenever their listed sessions change, and a walk takes seconds: share
+  // an answer for a minute, and let concurrent requests for one worktree join a single walk.
+  const worktreeSizes = yield* Cache.make({
+    lookup: (worktreePath: string) =>
+      Effect.map(measureWorktree(worktreePath), (result) => result.bytes),
+    capacity: 512,
+    timeToLive: "1 minute",
+  });
+
   const measureThreadWorktreeSizes = Effect.fn("StorageCleanup.measureThreadWorktreeSizes")(
     function* (threadIds: ReadonlyArray<ThreadId>) {
       const requested = new Set(threadIds);
@@ -549,12 +559,9 @@ const make = Effect.gen(function* () {
         const remaining = deadline - (yield* Clock.currentTimeMillis);
         const measured =
           remaining > 0
-            ? yield* measureWorktree(worktreePath).pipe(Effect.timeoutOption(remaining))
+            ? yield* Cache.get(worktreeSizes, worktreePath).pipe(Effect.timeoutOption(remaining))
             : Option.none();
-        sizes.set(
-          key,
-          Option.match(measured, { onNone: () => null, onSome: (result) => result.bytes }),
-        );
+        sizes.set(key, Option.getOrNull(measured));
       }
       return bindings.map(({ threadId, worktreePath }) => ({
         threadId,
