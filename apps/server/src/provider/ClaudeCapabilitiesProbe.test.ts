@@ -62,43 +62,6 @@ it.effect("keeps the machine's slash commands while a workspace probe fails", ()
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
-it.effect("marks the workspace's built-in slash commands and leaves custom ones unmarked", () =>
-  Effect.gen(function* () {
-    const query = vi.spyOn(ClaudeSdk, "query").mockImplementation(
-      () =>
-        ({
-          initializationResult: async () => ({
-            commands: [
-              { name: "compact", description: "", argumentHint: "", builtin: true },
-              { name: "review", description: "Project review", argumentHint: "" },
-              { name: "review", description: "Review a PR", argumentHint: "", builtin: true },
-              { name: "ship", description: "Ship it", argumentHint: "" },
-            ],
-            models: [],
-          }),
-        }) as unknown as ReturnType<typeof ClaudeSdk.query>,
-    );
-    yield* Effect.addFinalizer(() => Effect.sync(() => query.mockRestore()));
-    const fileSystem = yield* FileSystem.FileSystem;
-    const workspace = yield* fileSystem.makeTempDirectoryScoped();
-    const snapshot = yield* probeClaudeWorkspaceSnapshot(
-      yield* decodeClaudeSettings({ binaryPath: "claude" }),
-      { skills: [], slashCommands: [] } as unknown as ServerProvider,
-      workspace,
-      { PATH: hostPath, HOME: workspace },
-    );
-    assert.deepEqual(
-      snapshot.slashCommands.map(({ name, builtin }) => ({ name, builtin })),
-      [
-        { name: "compact", builtin: true },
-        // Claude runs the marked row when a custom command shares a built-in's name.
-        { name: "review", builtin: true },
-        { name: "ship", builtin: undefined },
-      ],
-    );
-  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-);
-
 it.effect("keeps slash commands whose argument hint Claude Code sends as an array", () =>
   Effect.gen(function* () {
     // Claude Code 2.1.80 sends a plugin's unquoted `argument-hint: [setup|restore|status]` this way.

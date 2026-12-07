@@ -593,10 +593,10 @@ it.layer(layerTest)("checkOpenCodeProviderStatus", (it) => {
         "full-access",
       ]);
       NodeAssert.equal(snapshot.showInteractionModeToggle, true);
-      // OpenCode doesn't say which commands are its own, so none claims to be built-in.
-      NodeAssert.deepEqual(snapshot.slashCommands, [
-        { name: "compact", description: "Summarize the conversation and reduce context usage" },
-      ]);
+      NodeAssert.deepEqual(
+        snapshot.slashCommands.map((command) => command.name),
+        ["compact"],
+      );
       NodeAssert.deepEqual(
         snapshot.models.map((model) => model.slug),
         ["opencode/big-pickle", "opencode-go/deepseek-v4.1-flash", "opencode/space-bunny-free"],

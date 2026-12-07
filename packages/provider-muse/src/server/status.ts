@@ -45,7 +45,7 @@ export const makePendingMuseProvider = Effect.fn("makePendingMuseProvider")(func
     enabled: settings.enabled,
     checkedAt: DateTime.formatIso(yield* DateTime.now),
     models: providerModelsFromSettings([], settings.customModels, FALLBACK_CAPABILITIES),
-    slashCommands: settings.enabled ? [{ ...COMPACT_SLASH_COMMAND, builtin: true }] : [],
+    slashCommands: settings.enabled ? [COMPACT_SLASH_COMMAND] : [],
     probe: {
       installed: false,
       version: null,
@@ -73,7 +73,7 @@ export const checkMuseProviderStatus = Effect.fn("checkMuseProviderStatus")(func
       enabled: true,
       checkedAt,
       models: providerModelsFromSettings(models, settings.customModels, FALLBACK_CAPABILITIES),
-      slashCommands: [{ ...COMPACT_SLASH_COMMAND, builtin: true }],
+      slashCommands: [COMPACT_SLASH_COMMAND],
       probe,
     });
   const versionResult = yield* Effect.gen(function* () {

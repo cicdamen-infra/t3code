@@ -86,7 +86,7 @@ it.layer(NodeServices.layer)("Muse status", (it) => {
       );
       expect(snapshot.status).toBe("ready");
       expect(snapshot.message).toBeUndefined();
-      expect(snapshot.slashCommands).toEqual([{ ...COMPACT_SLASH_COMMAND, builtin: true }]);
+      expect(snapshot.slashCommands).toEqual([COMPACT_SLASH_COMMAND]);
       expect(snapshot.auth).toEqual({ status: "unknown" });
       expect(snapshot.version).toBe("1.0.3-R2198.1");
       expect(snapshot.models.map((model) => model.slug)).toEqual([

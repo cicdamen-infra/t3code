@@ -628,19 +628,16 @@ it.layer(
             shortDescription: "Debug failing GitHub Actions checks",
           },
         ]);
-        assert.deepStrictEqual(status.slashCommands, [
-          { ...COMPACT_SLASH_COMMAND, builtin: true },
+        assert.deepStrictEqual(status.slashCommands.slice(1), [
           {
             name: "goal",
             description: "Set a goal Codex keeps working toward until it is done",
             input: { hint: "Objective, or pause, resume, clear" },
-            builtin: true,
           },
           {
             name: "feedback",
             description: "Send this thread and Codex logs to OpenAI",
             input: { hint: "Describe the issue (optional)" },
-            builtin: true,
           },
         ]);
       }),

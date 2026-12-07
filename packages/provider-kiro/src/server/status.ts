@@ -91,7 +91,7 @@ const snapshot = (
     checkedAt,
     models: kiroModels(settings, listed, agents),
     // `/compact` runs `_kiro/session/compact`; see kiroCompactSession.
-    slashCommands: [{ ...COMPACT_SLASH_COMMAND, builtin: true }],
+    slashCommands: [COMPACT_SLASH_COMMAND],
     probe,
   });
 
