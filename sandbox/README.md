@@ -36,3 +36,11 @@ the checksum file of their release. Renovate bumps the `# renovate:`-annotated `
 
 In `homelab-k3s`: `scripts/bump-image.sh` (pins the newest build by digest) → commit → push. Argo syncs and its
 `roll-sandboxes` hook recreates the sandbox pods (this ends running agent sessions).
+
+## Fork changes to the T3 source
+
+Keep these when syncing upstream into `custom`. Check that each still applies.
+
+| Change | Why |
+|---|---|
+| `apps/server/src/startupAccess.ts`: `T3_HEADLESS_PAIRING=off` makes `t3 serve` issue and print no startup pairing token (as when the background service runs it) | In a pod, stdout is the log, so the one-time admin pairing token ended up readable by anyone with `kubectl logs`. Devices pair with `t3 pair` via `scripts/pair.sh` instead, which prints the token only to that terminal. Test: `startupAccess.test.ts`. |
