@@ -440,6 +440,10 @@
       "types": "./src/state/sharedSettings.ts",
       "default": "./src/state/sharedSettings.ts"
     },
+    "./state/session-list": {
+      "types": "./src/state/sessionList.ts",
+      "default": "./src/state/sessionList.ts"
+    },
     "./state/shell": {
       "types": "./src/state/shell.ts",
       "default": "./src/state/shell.ts"

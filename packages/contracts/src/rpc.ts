@@ -441,6 +441,9 @@ import {
 import { UsagePricing, UsageReadError, UsageSummary, UsageSummaryInput } from "./usage.ts";
 import {
   StorageCleanupReport,
+  ThreadWorktreeSize,
+  ThreadWorktreeSizesError,
+  ThreadWorktreeSizesInput,
   DatabaseReclaimError,
   DatabaseStorageStatus,
   ServerSettings,
@@ -637,6 +640,7 @@ export const WS_METHODS = {
   serverRunStorageCleanup: "server.runStorageCleanup",
   serverGetStorageCleanupReport: "server.getStorageCleanupReport",
   serverGetDatabaseStorage: "server.getDatabaseStorage",
+  serverGetThreadWorktreeSizes: "server.getThreadWorktreeSizes",
   serverReclaimDatabaseSpace: "server.reclaimDatabaseSpace",
   peerLinksList: "peerLinks.list",
   peerLinksNames: "peerLinks.names",
@@ -1017,6 +1021,12 @@ const WsServerGetStorageCleanupReportRpc = Rpc.make(WS_METHODS.serverGetStorageC
   success: Schema.NullOr(StorageCleanupReport),
   stream: true,
   error: EnvironmentAuthorizationError,
+});
+
+const WsServerGetThreadWorktreeSizesRpc = Rpc.make(WS_METHODS.serverGetThreadWorktreeSizes, {
+  payload: ThreadWorktreeSizesInput,
+  success: Schema.Array(ThreadWorktreeSize),
+  error: Schema.Union([ThreadWorktreeSizesError, EnvironmentAuthorizationError]),
 });
 
 const WsServerGetDatabaseStorageRpc = Rpc.make(WS_METHODS.serverGetDatabaseStorage, {
@@ -2733,6 +2743,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerRunStorageCleanupRpc,
   WsServerGetStorageCleanupReportRpc,
   WsServerGetDatabaseStorageRpc,
+  WsServerGetThreadWorktreeSizesRpc,
   WsServerGetSettingsRpc,
   WsServerReclaimDatabaseSpaceRpc,
   WsServerUpdateSettingsRpc,

@@ -2612,6 +2612,8 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   blockedOnThreadWait: Schema.optional(Schema.Boolean),
   status: OrchestrationV2ShellThreadStatus,
   lastError: Schema.optional(Schema.NullOr(Schema.String)),
+  /** Present and true while the thread's latest provider session is still attached. */
+  providerSessionLive: Schema.optional(Schema.Boolean),
   lastErrorClass: Schema.optional(Schema.NullOr(OrchestrationV2ProviderFailureClass)),
   lastErrorCode: Schema.optional(Schema.NullOr(Schema.String)),
   usageLimitResetAt: Schema.optional(Schema.NullOr(IsoDateTime)),
@@ -2704,6 +2706,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   blockedOnThreadWait: OrchestrationV2ThreadShell.fields.blockedOnThreadWait,
   status: Schema.optionalKey(OrchestrationV2ThreadShell.fields.status),
   lastError: OrchestrationV2ThreadShell.fields.lastError,
+  providerSessionLive: OrchestrationV2ThreadShell.fields.providerSessionLive,
   lastErrorClass: OrchestrationV2ThreadShell.fields.lastErrorClass,
   lastErrorCode: OrchestrationV2ThreadShell.fields.lastErrorCode,
   usageLimitResetAt: OrchestrationV2ThreadShell.fields.usageLimitResetAt,

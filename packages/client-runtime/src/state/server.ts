@@ -1974,6 +1974,12 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.serverGetStorageCleanupReport,
       idleTtlMs: 0,
     }),
+    /** The server walks each worktree, so sizes are never pushed; kept only while a reader is mounted. */
+    threadWorktreeSizes: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:thread-worktree-sizes",
+      tag: WS_METHODS.serverGetThreadWorktreeSizes,
+      idleTtlMs: 0,
+    }),
     updateStateAtom,
     settingsValueAtom,
     hiddenThreadTagsAtom,

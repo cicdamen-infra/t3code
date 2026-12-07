@@ -84,6 +84,12 @@ describe("RPC authorization scopes", () => {
     }
   });
 
+  it("lets thread readers measure their threads' worktrees", () => {
+    expect(requiredScopeForRpcMethod(WS_METHODS.serverGetThreadWorktreeSizes)).toBe(
+      AuthOrchestrationReadScope,
+    );
+  });
+
   it("still lets readers load settings the way installed Swift clients ask", () => {
     expect(requiredScopeForRpcMethod("server.getSettings")).toBe(AuthOrchestrationReadScope);
   });

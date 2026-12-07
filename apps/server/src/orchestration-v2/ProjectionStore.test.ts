@@ -8454,6 +8454,55 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
     }),
   );
 
+  it.effect("marks the provider session live in SQL and memory shells until it stops", () =>
+    Effect.gen(function* () {
+      const store = yield* ProjectionStore.ProjectionStoreV2;
+      const threadId = yield* addRolledBackRecoveryCandidate("live-session-shell");
+      const now = yield* DateTime.now;
+      const session = {
+        id: ProviderSessionId.make("provider-session:live-session-shell"),
+        driver,
+        providerInstanceId,
+        status: "ready" as const,
+        cwd: "/workspace",
+        model: modelSelection.model,
+        capabilities: CodexProviderCapabilitiesV2,
+        createdAt: now,
+        updatedAt: now,
+        lastError: null,
+      };
+      const liveInBothShells = Effect.gen(function* () {
+        const memoryShell = ProjectionStore.threadShellFromProjection(
+          yield* store.getThreadProjection(threadId),
+        );
+        const sqlShell = (yield* store.getShellSnapshot()).threads.find(
+          (row) => row.id === threadId,
+        );
+        return [memoryShell.providerSessionLive === true, sqlShell?.providerSessionLive === true];
+      });
+
+      assert.deepEqual(yield* liveInBothShells, [false, false]);
+      yield* store.apply({
+        id: EventId.make("event:live-session-shell:attached"),
+        type: "provider-session.attached",
+        threadId,
+        driver,
+        occurredAt: now,
+        payload: session,
+      });
+      assert.deepEqual(yield* liveInBothShells, [true, true]);
+      yield* store.apply({
+        id: EventId.make("event:live-session-shell:stopped"),
+        type: "provider-session.updated",
+        threadId,
+        driver,
+        occurredAt: now,
+        payload: { ...session, status: "stopped", updatedAt: DateTime.add(now, { seconds: 1 }) },
+      });
+      assert.deepEqual(yield* liveInBothShells, [false, false]);
+    }),
+  );
+
   it.effect("projects only the latest failed root turn's limit into SQL and memory shells", () =>
     Effect.gen(function* () {
       const store = yield* ProjectionStore.ProjectionStoreV2;

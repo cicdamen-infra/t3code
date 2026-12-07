@@ -1,6 +1,12 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ActivityIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  SettingsIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
-import { T, useGT } from "gt-react";
+import { part, plural, T, useGT } from "gt-react";
 import { memo } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
@@ -16,6 +22,7 @@ import {
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
+import { useRunningSessionCount } from "../../state/sessions";
 import { T3Wordmark } from "../T3Wordmark";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -226,6 +233,43 @@ function SidebarUtilityItem({
   );
 }
 
+function SidebarSessionsItem({ onClick }: { onClick: () => void }) {
+  const gt = useGT();
+  const count = useRunningSessionCount();
+  const label = gt`Running sessions`;
+  return (
+    <SidebarMenuItem className="shrink-0">
+      <SharedTooltipTrigger
+        render={
+          <SidebarMenuButton
+            aria-label={
+              count === 0
+                ? label
+                : gt`${plural(
+                    { count },
+                    {
+                      one: part`${{ count }} running session`,
+                      other: part`${{ count }} running sessions`,
+                    },
+                  )}`
+            }
+            onClick={onClick}
+            size={count === 0 ? "icon" : "default"}
+          >
+            <ActivityIcon />
+            {count === 0 ? null : (
+              <Badge size="sm" variant="secondary">
+                {count}
+              </Badge>
+            )}
+          </SidebarMenuButton>
+        }
+        label={label}
+      />
+    </SidebarMenuItem>
+  );
+}
+
 const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
@@ -263,6 +307,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       setOpenMobile(false);
     }
     void navigate({ to: "/usage" });
+  };
+
+  const handleSessionsClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/sessions" });
   };
 
   const handleBackClick = () => {
@@ -309,6 +358,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handleUsageClick}
             />
           ) : null}
+          <SidebarSessionsItem onClick={handleSessionsClick} />
         </>
       )}
       <SidebarThreadUndoNotice />

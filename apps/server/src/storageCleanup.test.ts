@@ -2980,3 +2980,81 @@ describe("settled worktree rechecks", () => {
       ),
   );
 });
+
+describe("thread worktree sizes", () => {
+  it.live("measures threads with a worktree and leaves out threads on the main checkout", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        const fixture = yield* cleanupFixture();
+        yield* fixture.fs.makeDirectory(`${fixture.worktree}/dist`);
+        yield* fixture.fs.writeFile(`${fixture.worktree}/dist/blob.bin`, new Uint8Array(1 << 20));
+        fixture.setThreads([
+          shell({ id: ThreadId.make("thread-worktree"), worktreePath: fixture.worktree }),
+          shell({ id: ThreadId.make("thread-main"), worktreePath: null }),
+        ]);
+        const sizes = yield* fixture.service.measureThreadWorktreeSizes([
+          ThreadId.make("thread-worktree"),
+          ThreadId.make("thread-main"),
+        ]);
+        expect(sizes.map((size) => size.threadId)).toEqual(["thread-worktree"]);
+        expect(sizes[0]?.bytes).toBeGreaterThanOrEqual(1 << 20);
+        expect(sizes[0]?.bytes).toBeLessThan(2 << 20);
+      }),
+    ),
+  );
+
+  it.live("reports a missing worktree without failing the rest of the batch", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        const fixture = yield* cleanupFixture();
+        fixture.setThreads([
+          shell({
+            id: ThreadId.make("thread-gone"),
+            worktreePath: `${fixture.config.worktreesDir}/gone`,
+          }),
+          shell({ id: ThreadId.make("thread-worktree"), worktreePath: fixture.worktree }),
+        ]);
+        const sizes = yield* fixture.service.measureThreadWorktreeSizes([
+          ThreadId.make("thread-gone"),
+          ThreadId.make("thread-worktree"),
+        ]);
+        expect(sizes).toEqual([
+          { threadId: "thread-gone", bytes: null },
+          { threadId: "thread-worktree", bytes: expect.any(Number) },
+        ]);
+      }),
+    ),
+  );
+
+  it.live("measures only the requested threads", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        const fixture = yield* cleanupFixture();
+        fixture.setThreads([
+          shell({ id: ThreadId.make("thread-a"), worktreePath: fixture.worktree }),
+          shell({ id: ThreadId.make("thread-b"), worktreePath: fixture.worktree }),
+        ]);
+        const sizes = yield* fixture.service.measureThreadWorktreeSizes([
+          ThreadId.make("thread-b"),
+        ]);
+        expect(sizes.map((size) => size.threadId)).toEqual(["thread-b"]);
+      }),
+    ),
+  );
+
+  it.live("answers a repeated request from the last walk instead of walking again", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        const fixture = yield* cleanupFixture();
+        fixture.setThreads([
+          shell({ id: ThreadId.make("thread-worktree"), worktreePath: fixture.worktree }),
+        ]);
+        const request = [ThreadId.make("thread-worktree")];
+        const first = yield* fixture.service.measureThreadWorktreeSizes(request);
+        yield* fixture.fs.writeFile(`${fixture.worktree}/grown.bin`, new Uint8Array(1 << 20));
+        const second = yield* fixture.service.measureThreadWorktreeSizes(request);
+        expect(second).toEqual(first);
+      }),
+    ),
+  );
+});
