@@ -87,6 +87,7 @@ export const THREAD_SHELL_WIRE_POLICY = {
   blockedOnThreadWait: { default: false },
   status: { default: "idle" },
   lastError: "null",
+  providerSessionLive: "keep",
   lastErrorClass: "null",
   lastErrorCode: "null",
   usageLimitResetAt: "null",
